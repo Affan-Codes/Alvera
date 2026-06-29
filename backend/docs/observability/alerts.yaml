@@ -1,0 +1,31 @@
+groups:
+  - name: aayesha-collections-backend-alerts
+    rules:
+      - alert: HighWebhookFailureRate
+        expr: webhook_failures_rate_5m > 0.05
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Webhook failure rate exceeded 5% over 5m"
+      - alert: PaymentVerifyFailures
+        expr: payment_verify_failures_rate_5m > 0.02
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Payment verify failures exceeded threshold"
+      - alert: RefundFailures
+        expr: refund_failures_rate_15m > 0.01
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Refund failure rate above 1%"
+      - alert: HighHttp5xxRate
+        expr: http_5xx_rate_5m > 0.01
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "HTTP 5xx rate over 1%"

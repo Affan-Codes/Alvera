@@ -1,7 +1,399 @@
+﻿@import url("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap");
 @import "tailwindcss";
+@import "tw-animate-css";
 
-#root {
-  font-family: "Inter", sans-serif;
-  font-optical-sizing: auto;
-  font-style: normal;
+/* Class-based dark mode */
+@custom-variant dark (&:is(.dark *));
+
+/* =====================================================
+   AAYSHA COLLECTIONS — NOIR ROSÉ DESIGN SYSTEM
+   ===================================================== */
+
+:root {
+  --radius: 0.75rem;
+  --header-height: 6.5rem;
+
+  /* =========================
+     FONTS
+     ========================= */
+  --font-display: "Cormorant Garamond", serif;
+  --font-body: "Manrope", sans-serif;
+
+  /* =========================
+     SURFACE SYSTEM — WARM PEARL
+     ========================= */
+  --color-surface-canvas: oklch(0.98 0.006 60);
+  --color-surface-canvas-subtle: oklch(0.968 0.01 58);
+
+  --color-surface-elevated: oklch(0.992 0.004 62);
+  --color-surface-elevated-hover: oklch(0.96 0.012 57);
+  --color-surface-elevated-active: oklch(0.946 0.016 55);
+
+  --color-surface-overlay: oklch(0.992 0.004 62);
+  --color-surface-tooltip: oklch(0.964 0.01 58);
+
+  /* =========================
+     TEXT SYSTEM
+     ========================= */
+  --color-text-primary: oklch(0.14 0.016 30);
+  --color-text-primary-on-brand: oklch(0.99 0.004 60);
+
+  --color-text-body: oklch(0.26 0.014 32);
+  --color-text-body-subtle: oklch(0.42 0.012 34);
+  --color-text-secondary: oklch(0.54 0.01 36);
+  --color-text-tertiary: oklch(0.66 0.008 38);
+  --color-text-disabled: oklch(0.74 0.006 40);
+  --color-text-placeholder: oklch(0.62 0.009 36);
+
+  /* =========================
+     BRAND PRIMARY — DEEP ROSE MAUVE
+     ========================= */
+  --color-brand-primary: oklch(0.5 0.16 354);
+  --color-brand-primary-hover: oklch(0.45 0.17 352);
+  --color-brand-primary-active: oklch(0.41 0.18 350);
+
+  --color-brand-primary-subtle: oklch(0.5 0.16 354 / 0.1);
+  --color-brand-primary-muted: oklch(0.5 0.16 354 / 0.22);
+
+  /* =========================
+     BRAND SECONDARY — WARM GOLD
+     ========================= */
+  --color-brand-secondary: oklch(0.76 0.12 74);
+  --color-brand-secondary-hover: oklch(0.71 0.13 72);
+  --color-brand-secondary-subtle: oklch(0.76 0.12 74 / 0.12);
+  --color-brand-secondary-muted: oklch(0.76 0.12 74 / 0.25);
+
+  /* =========================
+     BORDERS
+     ========================= */
+  --color-border-default: oklch(0.882 0.012 58);
+  --color-border-subtle: oklch(0.924 0.008 60);
+  --color-border-strong: oklch(0.832 0.018 55);
+
+  --color-border-focus: var(--color-brand-primary);
+  --color-border-error: oklch(0.55 0.18 24);
+  --color-border-success: oklch(0.58 0.16 148);
+
+  /* =========================
+     STATES
+     ========================= */
+  --color-state-error: oklch(0.54 0.19 24);
+  --color-state-error-subtle: oklch(0.54 0.19 24 / 0.12);
+
+  --color-state-success: oklch(0.58 0.17 148);
+  --color-state-success-subtle: oklch(0.58 0.17 148 / 0.12);
+
+  --color-state-warning: oklch(0.7 0.15 68);
+  --color-state-warning-subtle: oklch(0.7 0.15 68 / 0.12);
+
+  /* =========================
+     SHADOWS — WARM, PRESENT
+     ========================= */
+  --shadow-sm: 0 2px 8px oklch(0.2 0.08 354 / 0.07);
+  --shadow-md: 0 8px 28px oklch(0.2 0.08 354 / 0.1);
+  --shadow-lg: 0 28px 56px oklch(0.2 0.08 354 / 0.14);
+
+  /* =========================
+     ATMOSPHERIC BACKGROUND
+     ========================= */
+  --color-background-atmosphere:
+    radial-gradient(
+      circle at 16% 24%,
+      oklch(0.5 0.16 354 / 0.05),
+      transparent 52%
+    ),
+    radial-gradient(
+      circle at 85% 78%,
+      oklch(0.76 0.12 74 / 0.06),
+      transparent 46%
+    );
+
+  /* =========================
+     SHADCN BRIDGE
+     ========================= */
+  --background: var(--color-surface-canvas);
+  --foreground: var(--color-text-primary);
+
+  --card: var(--color-surface-elevated);
+  --card-foreground: var(--color-text-body);
+
+  --popover: var(--color-surface-overlay);
+  --popover-foreground: var(--color-text-body);
+
+  --primary: var(--color-brand-primary);
+  --primary-foreground: var(--color-text-primary-on-brand);
+
+  --secondary: var(--color-surface-elevated-hover);
+  --secondary-foreground: var(--color-text-body);
+
+  --muted: var(--color-surface-elevated);
+  --muted-foreground: var(--color-text-body-subtle);
+
+  --accent: var(--color-brand-secondary-subtle);
+  --accent-foreground: var(--color-brand-secondary);
+
+  --destructive: var(--color-state-error);
+  --destructive-foreground: var(--color-text-primary-on-brand);
+
+  --border: var(--color-border-default);
+  --input: var(--color-border-default);
+  --ring: var(--color-brand-primary);
+
+  /* =========================
+     AUTH SYSTEM
+     ========================= */
+  --color-auth-orb-brand: oklch(0.5 0.16 354 / 0.05);
+  --color-auth-orb-accent: oklch(0.76 0.12 74 / 0.06);
+  --color-auth-panel-bg: var(--color-surface-elevated);
+  --color-auth-panel-border: var(--color-border-subtle);
+  --color-otp-cell-empty: var(--color-surface-elevated);
+  --color-otp-cell-focused-bg: var(--color-brand-primary-subtle);
+  --color-otp-cell-focused-border: var(--color-border-focus);
+  --color-strength-weak: var(--color-state-error);
+  --color-strength-fair: var(--color-state-warning);
+  --color-strength-good: var(--color-brand-primary);
+  --color-strength-strong: var(--color-state-success);
+  --color-step-active: var(--color-brand-primary);
+  --color-step-done: var(--color-state-success);
+  --color-step-inactive: var(--color-border-strong);
+  --color-step-line-active: var(--color-brand-primary);
+  --color-step-line-inactive: var(--color-border-default);
+}
+
+/* =====================================================
+   DARK MODE — POLISHED NOIR
+   ===================================================== */
+
+.dark {
+  /* MIDNIGHT SURFACES */
+  --color-surface-canvas: oklch(0.12 0.012 30);
+  --color-surface-canvas-subtle: oklch(0.16 0.014 30);
+
+  --color-surface-elevated: oklch(0.21 0.014 28);
+  --color-surface-elevated-hover: oklch(0.26 0.015 27);
+  --color-surface-elevated-active: oklch(0.31 0.016 26);
+
+  /* TEXT ON NOIR */
+  --color-text-primary: oklch(0.96 0.008 60);
+  --color-text-body: oklch(0.84 0.01 58);
+  --color-text-body-subtle: oklch(0.68 0.012 55);
+
+  /* ROSE MAUVE — GLOWING ON NOIR */
+  --color-brand-primary: oklch(0.68 0.18 354);
+  --color-brand-primary-hover: oklch(0.63 0.19 352);
+  --color-brand-primary-active: oklch(0.59 0.2 350);
+
+  --color-brand-primary-subtle: oklch(0.68 0.18 354 / 0.16);
+  --color-brand-primary-muted: oklch(0.68 0.18 354 / 0.3);
+
+  /* BORDERS ON NOIR */
+  --color-border-default: oklch(0.28 0.014 30);
+  --color-border-subtle: oklch(0.22 0.012 30);
+  --color-border-strong: oklch(0.35 0.018 28);
+
+  /* DRAMATIC SHADOWS */
+  --shadow-sm: 0 2px 8px oklch(0.04 0.008 30 / 0.5);
+  --shadow-md: 0 8px 28px oklch(0.04 0.008 30 / 0.62);
+  --shadow-lg: 0 28px 56px oklch(0.04 0.008 30 / 0.75);
+
+  --background: var(--color-surface-canvas);
+  --foreground: var(--color-text-primary);
+}
+
+/* =====================================================
+   TAILWIND THEME BRIDGE
+   ===================================================== */
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+/* =====================================================
+   BASE STYLES
+   ===================================================== */
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html,
+  body,
+  #root {
+    max-width: 100%;
+    /*
+      overflow-x: clip instead of hidden.
+      CRITICAL: overflow:hidden creates a new scroll container which breaks
+      position:sticky. overflow:clip clips overflowing paint without creating
+      a scroll container, so sticky positioning works correctly on the header
+      and the profile sidebar. Supported in Chrome 90+, Firefox 102+, Safari 16+.
+    */
+    overflow-x: clip;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    /*
+      scrollbar-width: thin gives a slim OS-native scrollbar on Firefox.
+      On Chrome/Safari we use the webkit pseudo-elements below to render
+      a 6px branded scrollbar.  The scrollbar-none UTILITY CLASS is still
+      available for individual panels (modal form areas, sticky sidebar)
+      that intentionally suppress their scrollbars.
+    */
+    scrollbar-width: thin;
+    scrollbar-color: oklch(0.5 0.16 354 / 0.35) transparent;
+  }
+
+  html::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  html::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  html::-webkit-scrollbar-thumb {
+    background-color: oklch(0.5 0.16 354 / 0.35);
+    border-radius: 9999px;
+  }
+
+  html::-webkit-scrollbar-thumb:hover {
+    background-color: oklch(0.5 0.16 354 / 0.55);
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    background-image: var(--color-background-atmosphere);
+    font-family: var(--font-body);
+    min-height: 100vh;
+  }
+
+  /* Prevent layout shift when dialogs lock scroll and remove the scrollbar */
+  body[data-scroll-locked] {
+    padding-right: 0 !important;
+  }
+
+  /* Keep gutter stable for true modal overlays, but not for Select popovers */
+  html:has(body[data-scroll-locked]):has(
+    [data-slot="dialog-overlay"],
+    [data-slot="sheet-overlay"],
+    [data-slot="alert-dialog-overlay"]
+  ) {
+    scrollbar-gutter: stable;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
+  }
+}
+
+@keyframes auth-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes auth-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes auth-gentle-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes auth-soft-pulse {
+  0%,
+  100% {
+    opacity: 0.7;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@layer utilities {
+  .auth-fade-up {
+    animation: auth-fade-up 360ms ease-out both;
+  }
+
+  .auth-fade-in {
+    animation: auth-fade-in 420ms ease-out both;
+  }
+
+  .auth-gentle-float {
+    animation: auth-gentle-float 5s ease-in-out infinite;
+  }
+
+  .auth-soft-pulse {
+    animation: auth-soft-pulse 1.8s ease-in-out infinite;
+  }
+
+}
+
+/* Tailwind v4: @utility registers custom utilities that support responsive variants.
+   This makes lg:scrollbar-none, md:scrollbar-none etc. work correctly.
+   In @layer utilities, responsive variants like lg: are silently ignored. */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }

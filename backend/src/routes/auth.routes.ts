@@ -1,207 +1,141 @@
 import { Router } from 'express';
-import { validateBody } from '../middleware/validate.js';
 import {
-  forgotPasswordSchema,
+  googleCallbackGetController,
+  googleInitController,
+  loginController,
+  loginOtpController,
+  logoutAllController,
+  logoutController,
+  meController,
+  refreshController,
+  registerController,
+  requestLoginOtpController,
+  requestPasswordResetController,
+  resendVerificationController,
+  resetPasswordController,
+  setPasswordController,
+  sendPhoneOtpController,
+  verifyEmailController,
+  verifyLoginOtpController,
+  verifyPhoneOtpController,
+} from '../controllers/auth.controller.js';
+import { authenticate } from '../middlewares/auth.middleware.js';
+import { csrfProtection } from '../middlewares/csrf.middleware.js';
+import {
+  authLimiter,
+  loginLimiter,
+  logoutLimiter,
+  oauthCallbackLimiter,
+  otpLimiter,
+  otpLoginLimiter,
+  otpRequestLimiter,
+  otpVerifyLimiter,
+  refreshLimiter,
+  resetLimiter,
+} from '../middlewares/rateLimiters.js';
+import { enforceSameOrigin } from '../middlewares/sameOrigin.middleware.js';
+import { validateBody } from '../middlewares/validate.js';
+import {
   loginSchema,
+  loginOtpSchema,
   registerSchema,
+  requestLoginOtpSchema,
+  requestPasswordResetSchema,
   resendVerificationSchema,
   resetPasswordSchema,
+  setPasswordSchema,
+  sendOtpSchema,
   verifyEmailSchema,
+  verifyLoginOtpSchema,
+  verifyOtpSchema,
 } from '../validators/auth.validator.js';
-import * as authController from '../controllers/auth.controller.js';
-import { authenticate } from '../middleware/auth.middleware.js';
-import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
-import oauthRoutes from './oauth.routes.js';
-import { csrfProtection } from '../middleware/csrf.middleware.js';
 
 const router = Router();
 
-// ===================================
-// RATE LIMITERS
-// ===================================
-
-/**
- * Strict rate limiting for email verification endpoints
- */
-const verificationLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  limit: 3,
-  message: {
-    success: false,
-    error: {
-      code: 'RATE_LIMIT_EXCEEDED',
-      message:
-        'Too many verification attempts. Please try again in 15 minutes.',
-    },
-  },
-  standardHeaders: true,
-  legacyHeaders: false,
-  keyGenerator: (req) => ipKeyGenerator(req.ip || ''),
-});
-
-/**
- * Standard rate limiting for auth endpoints
- */
-const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 10, // 10 attempts per 15 minutes
-  message: {
-    success: false,
-    error: {
-      code: 'RATE_LIMIT_EXCEEDED',
-      message:
-        'Too many authentication attempts. Please try again in 15 minutes.',
-    },
-  },
-  standardHeaders: true,
-  legacyHeaders: false,
-  keyGenerator: (req) => ipKeyGenerator(req.ip || ''),
-});
-
-const refreshLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 30, // 30 refreshes per 15 minutes (2 per minute average)
-  message: {
-    success: false,
-    error: {
-      code: 'RATE_LIMIT_EXCEEDED',
-      message: 'Too many token refresh attempts. Please try again later.',
-    },
-  },
-  standardHeaders: true,
-  legacyHeaders: false,
-  keyGenerator: (req) => {
-    const ipKey = ipKeyGenerator(req.ip || '');
-    const cookieFingerprint = req.signedCookies?.refresh_token
-      ? req.signedCookies.refresh_token.substring(0, 16)
-      : 'anonymous';
-    return `${ipKey}:${cookieFingerprint}`;
-  },
-});
-
-// ===================================
-// OAUTH ROUTES (MOUNTED FIRST)
-// ===================================
-
-/**
- * Mount OAuth routes
- * Includes: /login/init, /register/init, /google/callback, /github/callback
- */
-router.use(oauthRoutes);
-
-// ===================================
-// PUBLIC ROUTES
-// ===================================
-
-/**
- * @route   POST /api/v1/auth/register
- * @desc    Register new user (sends verification email)
- * @access  Public
- * @csrf    Not required (no prior session exists)
- */
+router.post('/register', authLimiter, validateBody(registerSchema), registerController);
+router.post('/login', loginLimiter, validateBody(loginSchema), loginController);
+router.get('/google/init', authLimiter, googleInitController);
+router.get('/google/callback', oauthCallbackLimiter, googleCallbackGetController);
+router.post('/refresh', enforceSameOrigin, refreshLimiter, csrfProtection, refreshController);
+router.post('/logout', enforceSameOrigin, logoutLimiter, csrfProtection, logoutController);
 router.post(
-  '/register',
-  authLimiter,
-  validateBody(registerSchema),
-  authController.register
-);
-
-/**
- * @route   POST /api/v1/auth/login
- * @desc    Login user
- * @access  Public
- * @csrf    Not required (no prior session exists)
- */
-router.post(
-  '/login',
-  authLimiter,
-  validateBody(loginSchema),
-  authController.login
-);
-
-/**
- * @route   POST /api/v1/auth/verify-email
- * @desc    Verify email with token
- * @access  Public
- * @csrf    Not required (token-based verification)
- */
-router.post(
-  '/verify-email',
-  verificationLimiter,
-  validateBody(verifyEmailSchema),
-  authController.verifyEmail
-);
-
-/**
- * @route   POST /api/v1/auth/resend-verification
- * @desc    Resend verification email
- * @access  Public
- * @csrf    Not required (email-based flow)
- */
-router.post(
-  '/resend-verification',
-  verificationLimiter,
-  validateBody(resendVerificationSchema),
-  authController.resendVerification
-);
-
-/**
- * @route   POST /api/v1/auth/refresh
- * @desc    Refresh access token
- * @access  Public (but requires valid refresh token in cookie)
- * @csrf    Protected (prevents CSRF-based token theft)
- */
-router.post(
-  '/refresh',
+  '/logout-all',
+  authenticate,
+  enforceSameOrigin,
   refreshLimiter,
   csrfProtection,
-  authController.refreshToken
+  logoutAllController
 );
-
-/**
- * @route   POST /api/v1/auth/logout
- * @desc    Logout user (revoke refresh token)
- * @access  Public (but requires refresh token in cookie)
- * @csrf    Protected (prevents CSRF-based logout attacks)
- */
-router.post('/logout', csrfProtection, authController.logout);
-
-/**
- * @route   POST /api/v1/auth/forgot-password
- * @desc    Send password reset email
- * @access  Public
- * @csrf    Not required (email-based flow)
- */
 router.post(
-  '/forgot-password',
+  '/verify-email',
   authLimiter,
-  validateBody(forgotPasswordSchema),
-  authController.forgotPassword
+  validateBody(verifyEmailSchema),
+  verifyEmailController
 );
-
-/**
- * @route   POST /api/v1/auth/reset-password
- * @desc    Reset password with token
- * @access  Public
- * @csrf    Not required (token-based reset)
- */
+router.post(
+  '/resend-verification',
+  authLimiter,
+  validateBody(resendVerificationSchema),
+  resendVerificationController
+);
+router.post(
+  '/request-password-reset',
+  resetLimiter,
+  validateBody(requestPasswordResetSchema),
+  requestPasswordResetController
+);
 router.post(
   '/reset-password',
-  authLimiter,
+  resetLimiter,
   validateBody(resetPasswordSchema),
-  authController.resetPassword
+  resetPasswordController
+);
+router.post(
+  '/set-password',
+  authenticate,
+  enforceSameOrigin,
+  authLimiter,
+  csrfProtection,
+  validateBody(setPasswordSchema),
+  setPasswordController
+);
+router.post(
+  '/request-otp',
+  otpRequestLimiter,
+  validateBody(requestLoginOtpSchema),
+  requestLoginOtpController
+);
+router.post(
+  '/verify-otp',
+  otpVerifyLimiter,
+  validateBody(verifyLoginOtpSchema),
+  verifyLoginOtpController
+);
+router.post(
+  '/login-otp',
+  otpLoginLimiter,
+  validateBody(loginOtpSchema),
+  loginOtpController
 );
 
-// ===================================
-// PROTECTED ROUTES
-// ===================================
-
-/**
- * @route   GET /api/v1/auth/me
- * @desc    Get current authenticated user
- * @access  Protected
- * @csrf    Not required (read-only operation)
- */
-router.get('/me', authenticate, authController.getCurrentUser);
+router.get('/me', authenticate, meController);
+router.post(
+  '/phone/send-otp',
+  authenticate,
+  enforceSameOrigin,
+  otpLimiter,
+  csrfProtection,
+  validateBody(sendOtpSchema),
+  sendPhoneOtpController
+);
+router.post(
+  '/phone/verify-otp',
+  authenticate,
+  enforceSameOrigin,
+  otpLimiter,
+  csrfProtection,
+  validateBody(verifyOtpSchema),
+  verifyPhoneOtpController
+);
 
 export default router;

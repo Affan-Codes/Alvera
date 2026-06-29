@@ -1,0 +1,224 @@
+import { Router } from 'express';
+import {
+  archiveProductController,
+  createAdminCouponController,
+  commitPendingUploadsController,
+  forceOrderStatusController,
+  getAdminOrderController,
+  getAdminCouponsController,
+  getAdminProductController,
+  getDashboardMetricsController,
+  getUserController,
+  listAdminInventoryController,
+  listAdminOrdersController,
+  listAdminProductsController,
+  listAuditEventsController,
+  listUsersController,
+  reconcilePaymentsController,
+  reconcileShipmentsController,
+  registerPendingUploadController,
+  updateProductController,
+  updateAdminCouponController,
+  updateUserRoleController,
+  updateUserStatusController,
+} from '../controllers/admin.controller.js';
+import { createVariantUploadSignatureController } from '../controllers/product.controller.js';
+import { authenticate } from '../middlewares/auth.middleware.js';
+import { csrfProtection } from '../middlewares/csrf.middleware.js';
+import { requireAdmin } from '../middlewares/requireAdmin.middleware.js';
+import { requirePermission } from '../middlewares/requirePermission.middleware.js';
+import { adminImageSignatureLimiter, adminLimiter } from '../middlewares/rateLimiters.js';
+import { enforceSameOrigin } from '../middlewares/sameOrigin.middleware.js';
+import { validateBody, validateParams, validateQuery } from '../middlewares/validate.js';
+import {
+  adminCouponIdParamSchema,
+  adminObjectIdParamSchema,
+  archiveProductSchema,
+  commitPendingUploadsSchema,
+  createAdminCouponSchema,
+  dashboardMetricsQuerySchema,
+  forceOrderStatusSchema,
+  listAdminCouponsQuerySchema,
+  listAdminInventoryQuerySchema,
+  listAdminOrdersQuerySchema,
+  listAdminProductsQuerySchema,
+  listAuditEventsQuerySchema,
+  listUsersQuerySchema,
+  reconcilePaymentsSchema,
+  reconcileShipmentsSchema,
+  registerPendingUploadSchema,
+  updateAdminCouponSchema,
+  updateProductSchema,
+  updateUserRoleSchema,
+  updateUserStatusSchema,
+} from '../validators/admin.validator.js';
+import { createVariantUploadSignatureSchema } from '../validators/product.validator.js';
+
+const router = Router();
+
+router.use(authenticate, requireAdmin, adminLimiter);
+router.get(
+  '/dashboard/metrics',
+  validateQuery(dashboardMetricsQuerySchema),
+  requirePermission('dashboard:view'),
+  getDashboardMetricsController
+);
+router.get(
+  '/users',
+  validateQuery(listUsersQuerySchema),
+  requirePermission('users:view'),
+  listUsersController
+);
+router.get(
+  '/users/:userId',
+  validateParams(adminObjectIdParamSchema),
+  requirePermission('users:view'),
+  getUserController
+);
+router.patch(
+  '/users/:userId/status',
+  enforceSameOrigin,
+  csrfProtection,
+  validateParams(adminObjectIdParamSchema),
+  validateBody(updateUserStatusSchema),
+  requirePermission('users:suspend'),
+  updateUserStatusController
+);
+router.patch(
+  '/users/:userId/role',
+  enforceSameOrigin,
+  csrfProtection,
+  validateParams(adminObjectIdParamSchema),
+  validateBody(updateUserRoleSchema),
+  requirePermission('users:modify_role'),
+  updateUserRoleController
+);
+router.get(
+  '/products',
+  validateQuery(listAdminProductsQuerySchema),
+  requirePermission('products:view'),
+  listAdminProductsController
+);
+router.get(
+  '/products/:productId',
+  validateParams(adminObjectIdParamSchema),
+  requirePermission('products:view'),
+  getAdminProductController
+);
+router.patch(
+  '/products/:productId',
+  enforceSameOrigin,
+  csrfProtection,
+  validateParams(adminObjectIdParamSchema),
+  validateBody(updateProductSchema),
+  requirePermission('products:edit'),
+  updateProductController
+);
+router.delete(
+  '/products/:productId',
+  enforceSameOrigin,
+  csrfProtection,
+  validateParams(adminObjectIdParamSchema),
+  validateBody(archiveProductSchema),
+  requirePermission('products:archive'),
+  archiveProductController
+);
+router.get(
+  '/orders',
+  validateQuery(listAdminOrdersQuerySchema),
+  requirePermission('orders:view'),
+  listAdminOrdersController
+);
+router.get(
+  '/orders/:orderId',
+  validateParams(adminObjectIdParamSchema),
+  requirePermission('orders:view'),
+  getAdminOrderController
+);
+router.patch(
+  '/orders/:orderId/status',
+  enforceSameOrigin,
+  csrfProtection,
+  validateParams(adminObjectIdParamSchema),
+  validateBody(forceOrderStatusSchema),
+  requirePermission('orders:update_status'),
+  forceOrderStatusController
+);
+router.get(
+  '/inventory',
+  validateQuery(listAdminInventoryQuerySchema),
+  requirePermission('inventory:view'),
+  listAdminInventoryController
+);
+router.get(
+  '/audit-events',
+  validateQuery(listAuditEventsQuerySchema),
+  requirePermission('audit:view'),
+  listAuditEventsController
+);
+router.get(
+  '/coupons',
+  validateQuery(listAdminCouponsQuerySchema),
+  requirePermission('coupons:view'),
+  getAdminCouponsController
+);
+router.post(
+  '/coupons',
+  enforceSameOrigin,
+  csrfProtection,
+  validateBody(createAdminCouponSchema),
+  requirePermission('coupons:manage'),
+  createAdminCouponController
+);
+router.patch(
+  '/coupons/:couponId',
+  enforceSameOrigin,
+  csrfProtection,
+  validateParams(adminCouponIdParamSchema),
+  validateBody(updateAdminCouponSchema),
+  requirePermission('coupons:manage'),
+  updateAdminCouponController
+);
+router.post(
+  '/reconcile/payments',
+  enforceSameOrigin,
+  csrfProtection,
+  validateBody(reconcilePaymentsSchema),
+  requirePermission('reconciliation:trigger'),
+  reconcilePaymentsController
+);
+router.post(
+  '/reconcile/shipments',
+  enforceSameOrigin,
+  csrfProtection,
+  validateBody(reconcileShipmentsSchema),
+  requirePermission('reconciliation:trigger'),
+  reconcileShipmentsController
+);
+router.post(
+  '/variants/upload-signature',
+  enforceSameOrigin,
+  csrfProtection,
+  adminImageSignatureLimiter,
+  validateBody(createVariantUploadSignatureSchema),
+  requirePermission('variants:manage'),
+  createVariantUploadSignatureController
+);
+router.post(
+  '/uploads/register',
+  enforceSameOrigin,
+  csrfProtection,
+  validateBody(registerPendingUploadSchema),
+  requirePermission('variants:manage'),
+  registerPendingUploadController
+);
+router.post(
+  '/uploads/commit',
+  enforceSameOrigin,
+  csrfProtection,
+  validateBody(commitPendingUploadsSchema),
+  requirePermission('variants:manage'),
+  commitPendingUploadsController
+);
+
+export default router;

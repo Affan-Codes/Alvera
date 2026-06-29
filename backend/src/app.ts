@@ -1,75 +1,43 @@
-import express from 'express';
-import cors from 'cors';
-import helmet from 'helmet';
 import compression from 'compression';
 import cookieParser from 'cookie-parser';
-import rateLimit from 'express-rate-limit';
+import express from 'express';
+import type { Request } from 'express';
 import { env } from './config/env.js';
-import { notFoundHandler } from './middleware/notFound.js';
-import { errorHandler } from './middleware/errorHandler.js';
+import { applySecurityMiddleware } from './middlewares/security.js';
+import { requestContext } from './middlewares/requestContext.js';
+import { requestLogger } from './middlewares/requestLogger.js';
+import { responseLogger } from './middlewares/responseLogger.js';
 import routes from './routes/index.routes.js';
-import { requestCorrelation } from './middleware/requestLogger.js';
-import { responseLogger } from './middleware/responseLogger.js';
-import { requestTrackerMiddleware } from './middleware/requestTracker.js';
-import { metricsCollector } from './middleware/metricsCollector.middleware.js';
+import healthRoutes from './routes/health.routes.js';
+import { notFoundHandler } from './middlewares/notFound.js';
+import { errorHandler } from './middlewares/errorHandler.js';
 
 const app = express();
 
-// This ensures every request has a correlation ID
-app.use(requestCorrelation);
+app.set('trust proxy', env.TRUST_PROXY_HOPS);
 
-// Track active requests for graceful shutdown
-app.use(requestTrackerMiddleware);
+app.use(requestContext);
 
-// Tracks metrics for each request
-app.use(metricsCollector);
-
-// Intercepts response to log outgoing data
-app.use(responseLogger);
-
-// Security middleware
-app.use(helmet());
-
-// CORS
 app.use(
-  cors({
-    origin: env.CORS_ORIGIN,
-    credentials: true,
-    exposedHeaders: ['X-Correlation-ID'], // Allow client to read correlation ID
-    maxAge: 86400, // Cache preflight responses for 24 hours
+  express.json({
+    limit: '1mb',
+    verify: (req, _res, buffer) => {
+      (req as Request).rawBody = buffer.toString('utf8');
+    },
   })
 );
-
-// Body parsing
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
-
-// Cookie parser with signing
+app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 app.use(cookieParser(env.COOKIE_SECRET));
-
-// Compression
 app.use(compression());
+applySecurityMiddleware(app);
 
-// Rate limiting
-const generalApilimiter = rateLimit({
-  windowMs: env.RATE_LIMIT_WINDOW_MS, // 15 minutes
-  max: env.RATE_LIMIT_MAX_REQUESTS * 2, // 200 (was 100, doubled for safety)
-  message: 'Too many requests from this IP, please try again later',
-  standardHeaders: true,
-  legacyHeaders: false,
-  // Skip auth routes (they have their own limiters)
-  skip: (req) => req.path.startsWith('/v1/auth'),
-});
+app.use(requestLogger);
+app.use(responseLogger);
 
-app.use('/api', generalApilimiter);
-
-// API routes
+app.use('/health', healthRoutes);
 app.use(`/api/${env.API_VERSION}`, routes);
 
-// 404 handler
 app.use(notFoundHandler);
-
-// Global error handler (must be last)
 app.use(errorHandler);
 
 export default app;

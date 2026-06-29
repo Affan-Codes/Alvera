@@ -1,65 +1,50 @@
-const SENSITIVE_FIELDS = [
+const REDACT_KEYS = new Set([
   'password',
   'passwordHash',
   'token',
   'accessToken',
   'refreshToken',
-  'secret',
-  'apiKey',
-  'creditCard',
-  'ssn',
-  'cvv',
-] as const;
-
-const SENSITIVE_HEADERS = [
   'authorization',
-  'cookie',
-  'x-api-key',
-  'x-auth-token',
-] as const;
+  'otp',
+  'otpHash',
+  'secret',
+  'signature',
+  'code',
+  'codeVerifier',
+]);
 
-/**
- * Sanitize request/response body for logging
- * Redacts sensitive fields to prevent credential leakage
- */
-export function sanitizeBody(body: any): any {
-  if (!body || typeof body !== 'object') return body;
+type JsonPrimitive = string | number | boolean | null;
+interface JsonObject {
+  [key: string]: JsonValue;
+}
+type JsonValue = JsonPrimitive | JsonObject | JsonValue[];
 
-  const sanitized = { ...body };
+function sanitizeValue(value: unknown): JsonValue {
+  if (value === null) return null;
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number') return value;
+  if (typeof value === 'boolean') return value;
 
-  for (const field of SENSITIVE_FIELDS) {
-    if (field in sanitized) {
-      sanitized[field] = '***REDACTED***';
-    }
+  if (Array.isArray(value)) {
+    return value.map((item) => sanitizeValue(item));
   }
 
-  // Also sanitize nested error details
-  if (sanitized.error && typeof sanitized.error === 'object') {
-    sanitized.error = { ...sanitized.error };
-    for (const field of SENSITIVE_FIELDS) {
-      if (field in sanitized.error) {
-        sanitized.error[field] = '***REDACTED***';
+  if (typeof value === 'object') {
+    const output: JsonObject = {};
+    const entries = Object.entries(value as Record<string, unknown>);
+    for (const [key, current] of entries) {
+      if (REDACT_KEYS.has(key)) {
+        output[key] = '***REDACTED***';
+      } else {
+        output[key] = sanitizeValue(current);
       }
     }
+    return output;
   }
 
-  return sanitized;
+  return '***UNSERIALIZABLE***';
 }
 
-/**
- * Sanitize HTTP headers for logging
- * Redacts Authorization, Cookie, and other sensitive headers
- */
-export function sanitizeHeaders(headers: any): any {
-  if (!headers || typeof headers !== 'object') return {};
-
-  const sanitized = { ...headers };
-
-  for (const header of SENSITIVE_HEADERS) {
-    if (header in sanitized) {
-      sanitized[header] = '***REDACTED***';
-    }
-  }
-
-  return sanitized;
+export function sanitizeForLogs(input: unknown): JsonValue {
+  return sanitizeValue(input);
 }

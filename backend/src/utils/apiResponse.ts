@@ -1,55 +1,60 @@
 import type { Response } from 'express';
 
-interface SuccessResponse<T> {
-  success: true;
-  data: T;
+interface ErrorPayload {
+  code: string;
+  message: string;
+  details?: unknown;
 }
 
-interface ErrorResponse {
+interface SuccessEnvelope<T> {
+  success: true;
+  data: T;
+  meta?: Record<string, string | number | boolean>;
+}
+
+interface ErrorEnvelope {
   success: false;
-  error: {
-    code: string;
-    message: string;
-    details?: unknown;
-  };
+  error: ErrorPayload;
+  meta?: Record<string, string | number | boolean>;
+}
+
+function setResponseSnapshot(
+  res: Response,
+  statusCode: number,
+  payload: SuccessEnvelope<unknown> | ErrorEnvelope
+): void {
+  res.locals.responseStatusCode = statusCode;
+  res.locals.responsePayload = payload;
 }
 
 export class ApiResponse {
   static success<T>(
     res: Response,
     data: T,
-    statusCode: number = 200
+    statusCode = 200,
+    meta?: Record<string, string | number | boolean>
   ): Response {
-    const response: SuccessResponse<T> = {
+    const payload: SuccessEnvelope<T> = {
       success: true,
       data,
+      ...(meta ? { meta } : {}),
     };
-    return res.status(statusCode).json(response);
+    setResponseSnapshot(res, statusCode, payload);
+    return res.status(statusCode).json(payload);
   }
 
   static error(
     res: Response,
-    message: string,
-    statusCode: number = 500,
-    code: string = 'INTERNAL_ERROR',
-    details?: unknown
+    error: ErrorPayload,
+    statusCode = 500,
+    meta?: Record<string, string | number | boolean>
   ): Response {
-    const response: ErrorResponse = {
+    const payload: ErrorEnvelope = {
       success: false,
-      error: {
-        code,
-        message,
-        ...(details !== undefined && { details }),
-      },
+      error,
+      ...(meta ? { meta } : {}),
     };
-    return res.status(statusCode).json(response);
-  }
-
-  static created<T>(res: Response, data: T): Response {
-    return this.success(res, data, 201);
-  }
-
-  static noContent(res: Response): Response {
-    return res.status(204).send();
+    setResponseSnapshot(res, statusCode, payload);
+    return res.status(statusCode).json(payload);
   }
 }

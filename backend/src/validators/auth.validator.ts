@@ -1,79 +1,79 @@
 import { z } from 'zod';
 
-// Email validation
-const emailSchema = z.email('Invalid email format');
-
-// Password validation
-const passwordSchema = z
+const passwordPolicy = z
   .string()
-  .min(8, 'Password must be at least 8 characters')
-  .regex(/[A-Z]/, 'Password must contain at least one uppercase letter')
-  .regex(/[a-z]/, 'Password must contain at least one lowercase letter')
-  .regex(/[0-9]/, 'Password must contain at least one number')
-  .regex(
-    /[!@#$%^&*(),.?":{}|<>_]/,
-    'Password must contain at least one special character'
-  );
+  .min(8)
+  .regex(/[A-Z]/, 'Must include uppercase letter')
+  .regex(/[a-z]/, 'Must include lowercase letter')
+  .regex(/[0-9]/, 'Must include number')
+  .regex(/[^A-Za-z0-9]/, 'Must include special character');
 
-// Register schema
 export const registerSchema = z.object({
-  email: emailSchema,
-  password: passwordSchema,
-  fullName: z
-    .string()
-    .min(2, 'Full name must be at least 2 characters')
-    .max(100, 'Full name must not exceed 100 characters')
-    .trim(),
-  role: z.union([
-    z.literal('STUDENT'),
-    z.literal('MENTOR'),
-    z.literal('EMPLOYER'),
-  ]),
+  fullName: z.string().min(2).max(120),
+  email: z.string().email(),
+  password: passwordPolicy,
 });
 
-// Login schema
 export const loginSchema = z.object({
-  email: emailSchema,
-  password: z.string().min(1, 'Password is required'),
+  email: z.string().email(),
+  password: z.string().min(1),
 });
 
-// Refresh token schema
-export const refreshTokenSchema = z.object({
-  refreshToken: z.string().min(1, 'Refresh token is required'),
-});
-
-// Logout schema
-export const logoutSchema = z.object({
-  refreshToken: z.string().min(1, 'Refresh token is required'),
-});
-
-// Forgot password schema
-export const forgotPasswordSchema = z.object({
-  email: emailSchema,
-});
-
-// Reset password schema
-export const resetPasswordSchema = z.object({
-  token: z.string().min(1, 'Reset token is required'),
-  password: passwordSchema,
-});
-
-// Email verification schema
 export const verifyEmailSchema = z.object({
-  token: z.string().min(1, 'Verification token is required'),
+  token: z.string().min(1),
 });
 
-// Resend verification email schema
+export const verifyEmailQuerySchema = verifyEmailSchema;
+
+export const sendOtpSchema = z.object({
+  phone: z.string().min(10).max(20),
+});
+
+export const verifyOtpSchema = z.object({
+  phone: z.string().min(10).max(20),
+  otp: z.string().length(6),
+});
+
+export const requestPasswordResetSchema = z.object({
+  email: z.string().email(),
+});
+
 export const resendVerificationSchema = z.object({
-  email: emailSchema,
+  email: z.string().email(),
 });
 
-// Export types for use in controllers
+export const resetPasswordSchema = z.object({
+  token: z.string().min(1),
+  newPassword: passwordPolicy,
+});
+
+export const setPasswordSchema = z.object({
+  newPassword: passwordPolicy,
+});
+
+export const requestLoginOtpSchema = z.object({
+  phone: z.string().min(10).max(20),
+});
+
+export const verifyLoginOtpSchema = z.object({
+  phone: z.string().min(10).max(20),
+  otp: z.string().length(6),
+});
+
+export const loginOtpSchema = z.object({
+  phone: z.string().min(10).max(20),
+  loginToken: z.string().min(1),
+});
+
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
-export type RefreshTokenInput = z.infer<typeof refreshTokenSchema>;
-export type LogoutInput = z.infer<typeof logoutSchema>;
-export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
-export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 export type VerifyEmailInput = z.infer<typeof verifyEmailSchema>;
+export type SendOtpInput = z.infer<typeof sendOtpSchema>;
+export type VerifyOtpInput = z.infer<typeof verifyOtpSchema>;
+export type RequestPasswordResetInput = z.infer<typeof requestPasswordResetSchema>;
 export type ResendVerificationInput = z.infer<typeof resendVerificationSchema>;
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
+export type SetPasswordInput = z.infer<typeof setPasswordSchema>;
+export type RequestLoginOtpInput = z.infer<typeof requestLoginOtpSchema>;
+export type VerifyLoginOtpInput = z.infer<typeof verifyLoginOtpSchema>;
+export type LoginOtpInput = z.infer<typeof loginOtpSchema>;
