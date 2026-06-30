@@ -1,8 +1,8 @@
-import { Schema, model, Types, type InferSchemaType } from 'mongoose';
+import { Schema, model, Types, type InferSchemaType } from "mongoose";
 
 const addressSchema = new Schema(
   {
-    userId: { type: Types.ObjectId, ref: 'User', required: true, index: true },
+    userId: { type: Types.ObjectId, ref: "User", required: true },
     fullName: { type: String, required: true, trim: true },
     phone: { type: String, required: true, trim: true },
     line1: { type: String, required: true, trim: true },
@@ -17,13 +17,13 @@ const addressSchema = new Schema(
     city: { type: String, required: true, trim: true },
     state: { type: String, required: true, trim: true },
     pincode: { type: String, required: true, trim: true },
-    country: { type: String, required: true, default: 'IN', trim: true },
+    country: { type: String, required: true, default: "IN", trim: true },
     isDefault: { type: Boolean, required: true, default: false },
   },
   {
     timestamps: true,
     versionKey: false,
-  }
+  },
 );
 
 addressSchema.index({ userId: 1 });
@@ -32,9 +32,9 @@ addressSchema.index(
   {
     unique: true,
     partialFilterExpression: { isDefault: true },
-    name: 'user_default_address_unique',
-  }
+    name: "user_default_address_unique",
+  },
 );
 
 export type AddressDocument = InferSchemaType<typeof addressSchema>;
-export const AddressModel = model('Address', addressSchema);
+export const AddressModel = model("Address", addressSchema);

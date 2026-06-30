@@ -1,13 +1,13 @@
-import { Schema, model, Types, type InferSchemaType } from 'mongoose';
+import { Schema, model, Types, type InferSchemaType } from "mongoose";
 import {
   CLOUDINARY_SECURE_HOST,
   VARIANT_MAX_ADDITIONAL_IMAGES,
-} from '../constants/product.constants.js';
+} from "../constants/product.constants.js";
 
 function isCloudinarySecureUrl(value: string): boolean {
   try {
     const url = new URL(value);
-    return url.protocol === 'https:' && url.hostname === CLOUDINARY_SECURE_HOST;
+    return url.protocol === "https:" && url.hostname === CLOUDINARY_SECURE_HOST;
   } catch {
     return false;
   }
@@ -24,20 +24,26 @@ const variantImageSchema = new Schema(
       required: true,
       validate: {
         validator: (value: string) => isCloudinarySecureUrl(value),
-        message: 'Image URL must be a secure Cloudinary URL',
+        message: "Image URL must be a secure Cloudinary URL",
       },
     },
     publicId: { type: String, required: true, trim: true },
-    alt: { type: String, required: true, trim: true, minlength: 2, maxlength: 160 },
+    alt: {
+      type: String,
+      required: true,
+      trim: true,
+      minlength: 2,
+      maxlength: 160,
+    },
     position: { type: Number, required: true, min: 1 },
   },
-  { _id: false }
+  { _id: false },
 );
 
 const productVariantSchema = new Schema(
   {
-    productId: { type: Types.ObjectId, ref: 'Product', required: true, index: true },
-    sku: { type: String, required: true, unique: true, trim: true },
+    productId: { type: Types.ObjectId, ref: "Product", required: true },
+    sku: { type: String, required: true, trim: true },
     size: {
       type: String,
       required: true,
@@ -56,7 +62,7 @@ const productVariantSchema = new Schema(
       min: 0,
       validate: {
         validator: (value: number) => isIntegerMoney(value),
-        message: 'Price must be a non-negative integer paise value',
+        message: "Price must be a non-negative integer paise value",
       },
     }, // stored in paise (integer)
     salePrice: {
@@ -64,11 +70,15 @@ const productVariantSchema = new Schema(
       required: false,
       min: 0,
       validate: {
-        validator: function (this: { price: number }, value: number | null | undefined) {
+        validator: function (
+          this: { price: number },
+          value: number | null | undefined,
+        ) {
           if (value === null || value === undefined) return true;
           return isIntegerMoney(value) && value < this.price;
         },
-        message: 'Sale price must be a non-negative integer paise value < price',
+        message:
+          "Sale price must be a non-negative integer paise value < price",
       },
     }, // stored in paise (integer)
     thumbnailUrl: {
@@ -76,7 +86,7 @@ const productVariantSchema = new Schema(
       required: true,
       validate: {
         validator: (value: string) => isCloudinarySecureUrl(value),
-        message: 'Thumbnail URL must be a secure Cloudinary URL',
+        message: "Thumbnail URL must be a secure Cloudinary URL",
       },
     },
     thumbnailPublicId: { type: String, required: true, trim: true },
@@ -86,7 +96,8 @@ const productVariantSchema = new Schema(
       default: [],
       validate: [
         {
-          validator: (value: unknown[]) => value.length <= VARIANT_MAX_ADDITIONAL_IMAGES,
+          validator: (value: unknown[]) =>
+            value.length <= VARIANT_MAX_ADDITIONAL_IMAGES,
           message: `Only ${VARIANT_MAX_ADDITIONAL_IMAGES} additional images are allowed`,
         },
         {
@@ -94,21 +105,29 @@ const productVariantSchema = new Schema(
             const positions = value.map((item) => item.position);
             return new Set(positions).size === positions.length;
           },
-          message: 'Image position must be unique per variant',
+          message: "Image position must be unique per variant",
         },
       ],
     },
-    isActive: { type: Boolean, default: true, index: true },
+    isActive: { type: Boolean, default: true },
   },
   {
     timestamps: true,
     versionKey: false,
-  }
+  },
 );
 
 productVariantSchema.index({ productId: 1, isActive: 1, createdAt: 1 });
 productVariantSchema.index({ sku: 1 }, { unique: true });
-productVariantSchema.index({ productId: 1, size: 1, color: 1 }, { unique: true });
+productVariantSchema.index(
+  { productId: 1, size: 1, color: 1 },
+  { unique: true },
+);
 
-export type ProductVariantDocument = InferSchemaType<typeof productVariantSchema>;
-export const ProductVariantModel = model('ProductVariant', productVariantSchema);
+export type ProductVariantDocument = InferSchemaType<
+  typeof productVariantSchema
+>;
+export const ProductVariantModel = model(
+  "ProductVariant",
+  productVariantSchema,
+);

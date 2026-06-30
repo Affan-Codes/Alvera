@@ -6,11 +6,11 @@ const refreshTokenSchema = new Schema(
     jti: { type: String, required: true, unique: true, index: true },
     familyId: { type: String, required: true, index: true },
     tokenHash: { type: String, required: true, unique: true },
-    expiresAt: { type: Date, required: true, index: true },
+    expiresAt: { type: Date, required: true },
     rotatedFromJti: { type: String, required: false, default: null },
     replacedByJti: { type: String, required: false, default: null },
     isRevoked: { type: Boolean, required: true, default: false, index: true },
-    revokedAt: { type: Date, required: false, index: true },
+    revokedAt: { type: Date, required: false },
     usedAt: { type: Date, required: false, default: null },
   },
   {
